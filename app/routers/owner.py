@@ -1,12 +1,47 @@
-from fastapi import APIRouter, Depends, HTTPException
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.database import get_session
-from app.models import Order, Profile
+from app.models import Order, Profile, SecurityLog
 from app.auth import require_owner
 
 router = APIRouter(prefix="/api/owner", tags=["Owner Exclusive"])
+
+
+class SecurityLogCreate(BaseModel):
+    path: str
+    user_email: Optional[str] = None
+    reason: str
+
+
+@router.post("/security/audit-log")
+def create_security_log(
+    req: SecurityLogCreate,
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    """แอบบันทึก Log เมื่อมีคนพยายามเข้าถึง path ลับโดยตรง"""
+    log = SecurityLog(
+        path=req.path,
+        user_email=req.user_email,
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+        reason=req.reason,
+    )
+    session.add(log)
+    session.commit()
+    return {"status": "logged"}
+
+
+@router.get("/security/audit-logs", response_model=List[SecurityLog])
+def list_security_logs(
+    session: Session = Depends(get_session),
+    _: Profile = Depends(require_owner),
+):
+    """ดูประวัติการพยายามเข้าถึง path ลับ (เฉพาะ Owner)"""
+    return session.exec(select(SecurityLog)).all()
 
 
 class OrderTotalOverride(BaseModel):

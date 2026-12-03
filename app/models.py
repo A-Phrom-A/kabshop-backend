@@ -107,3 +107,15 @@ class RoleChangeRequest(SQLModel, table=True):
     required_approvals: int = Field(default=1)
     status: str = Field(default="pending")  # pending | executed
     created_at: datetime = Field(default_factory=utc_now)
+
+
+class SecurityLog(SQLModel, table=True):
+    __tablename__ = "security_logs"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    path: str
+    user_email: Optional[str] = None
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
+    reason: str
+    created_at: datetime = Field(default_factory=utc_now)
