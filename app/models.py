@@ -119,3 +119,30 @@ class SecurityLog(SQLModel, table=True):
     user_agent: Optional[str] = None
     reason: str
     created_at: datetime = Field(default_factory=utc_now)
+
+
+class BlockedEntity(SQLModel, table=True):
+    __tablename__ = "blocked_entities"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    ip_address: Optional[str] = Field(default=None, index=True)
+    user_id: Optional[str] = Field(default=None, index=True)
+    user_email: Optional[str] = Field(default=None, index=True)
+    user_agent: Optional[str] = None
+    failed_attempts: int = Field(default=0)
+    is_blocked: bool = Field(default=False)
+    blocked_at: Optional[datetime] = None
+
+
+class BlockActionRequest(SQLModel, table=True):
+    __tablename__ = "block_action_requests"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    blocked_entity_id: str = Field(foreign_key="blocked_entities.id", index=True)
+    action: str  # "unblock" | "block"
+    target_fields: List[str] = Field(default_factory=list, sa_column=Column(JSON))  # ["ip_address", "user_email", "user_id", "user_agent"]
+    requested_by: str = Field(foreign_key="profiles.id")
+    approvals: List[str] = Field(default_factory=list, sa_column=Column(JSON))
+    required_approvals: int = Field(default=1)
+    status: str = Field(default="pending")  # pending | executed
+    created_at: datetime = Field(default_factory=utc_now)
