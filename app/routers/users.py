@@ -19,7 +19,7 @@ class UserPublic(BaseModel):
 
 
 class RoleUpdate(BaseModel):
-    role: Literal["user", "admin"]
+    role: Literal["guest", "user", "admin", "owner"]
 
 
 def _count_admins(session: Session) -> int:

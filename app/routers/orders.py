@@ -5,7 +5,7 @@ from sqlmodel import Session, select
 
 from app.database import get_session
 from app.models import Order, OrderItem, Product, Profile
-from app.auth import get_current_user, require_admin
+from app.auth import get_current_user, require_admin, require_user
 
 router = APIRouter(prefix="/api/orders", tags=["Orders"])
 
@@ -29,7 +29,7 @@ class OrderStatusUpdate(BaseModel):
 def create_order(
     req: OrderCreate,
     session: Session = Depends(get_session),
-    current_user: Profile = Depends(get_current_user),
+    current_user: Profile = Depends(require_user),
 ):
     if not req.items:
         raise HTTPException(status_code=400, detail="Order must contain at least one item")

@@ -63,10 +63,28 @@ def get_current_user(
     return user
 
 
-def require_admin(current_user: Profile = Depends(get_current_user)) -> Profile:
-    if current_user.role != "admin":
+def require_user(current_user: Profile = Depends(get_current_user)) -> Profile:
+    if current_user.role == "guest":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin privileges required",
+            detail="กรุณา Login หรือ Register ก่อนเพื่อทำรายการสั่งซื้อและชำระเงิน",
+        )
+    return current_user
+
+
+def require_admin(current_user: Profile = Depends(get_current_user)) -> Profile:
+    if current_user.role not in ("admin", "owner"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin or Owner privileges required",
+        )
+    return current_user
+
+
+def require_owner(current_user: Profile = Depends(get_current_user)) -> Profile:
+    if current_user.role != "owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Owner privileges required",
         )
     return current_user
