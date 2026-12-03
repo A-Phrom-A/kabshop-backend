@@ -1,9 +1,22 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import List, Optional
 
-app = FastAPI(title="KabShop Backend & RAG API", version="0.1.0")
+from app.database import create_db_and_tables
+from app.routers import auth, products, orders, chat
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_db_and_tables()
+    yield
+
+
+app = FastAPI(
+    title="KabShop Backend & RAG API",
+    version="0.2.0",
+    lifespan=lifespan,
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -13,27 +26,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-class ChatMessage(BaseModel):
-    role: str
-    content: str
-
-
-class ChatRequest(BaseModel):
-    messages: List[ChatMessage]
-    roomType: Optional[str] = "ai_recommender"
+app.include_router(auth.router)
+app.include_router(products.router)
+app.include_router(orders.router)
+app.include_router(chat.router)
 
 
 @app.get("/health")
 def health_check():
     return {"status": "ok", "service": "kabshop-backend"}
-
-
-@app.post("/api/chat")
-def chat_endpoint(req: ChatRequest):
-    # TODO: Integrate FAISS/SentenceTransformer RAG + Gemini/HF LLM
-    last_msg = req.messages[-1].content if req.messages else ""
-    return {
-        "reply": f"Backend RAG พร้อมใช้งานแล้ว (ได้รับข้อความ: {last_msg})",
-        "productIds": [],
-    }

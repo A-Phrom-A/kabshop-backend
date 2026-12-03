@@ -1,0 +1,96 @@
+from datetime import datetime, timezone
+from typing import Optional, List
+from uuid import uuid4
+from sqlmodel import SQLModel, Field, Relationship, Column, JSON
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def new_uuid() -> str:
+    return str(uuid4())
+
+
+class Profile(SQLModel, table=True):
+    __tablename__ = "profiles"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    email: str = Field(unique=True, index=True)
+    hashed_password: str
+    full_name: Optional[str] = None
+    role: str = Field(default="user")  # "user" | "admin"
+    avatar_url: Optional[str] = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Category(SQLModel, table=True):
+    __tablename__ = "categories"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    name: str = Field(unique=True, index=True)
+    slug: str = Field(unique=True, index=True)
+
+    products: List["Product"] = Relationship(back_populates="category")
+
+
+class Product(SQLModel, table=True):
+    __tablename__ = "products"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    category_id: Optional[str] = Field(default=None, foreign_key="categories.id")
+    name: str = Field(index=True)
+    description: Optional[str] = None
+    price: float = Field(default=0.0)
+    stock: int = Field(default=0)
+    image_urls: List[str] = Field(default_factory=list, sa_column=Column(JSON))
+    tags: List[str] = Field(default_factory=list, sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=utc_now)
+
+    category: Optional[Category] = Relationship(back_populates="products")
+
+
+class Order(SQLModel, table=True):
+    __tablename__ = "orders"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    user_id: str = Field(foreign_key="profiles.id", index=True)
+    status: str = Field(default="pending")  # pending | paid | shipped | delivered | cancelled
+    total: float = Field(default=0.0)
+    tracking_number: Optional[str] = None
+    payment_proof_url: Optional[str] = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+    items: List["OrderItem"] = Relationship(back_populates="order")
+
+
+class OrderItem(SQLModel, table=True):
+    __tablename__ = "order_items"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    order_id: str = Field(foreign_key="orders.id", index=True)
+    product_id: str = Field(foreign_key="products.id")
+    quantity: int = Field(default=1)
+    price: float = Field(default=0.0)
+
+    order: Optional[Order] = Relationship(back_populates="items")
+
+
+class ChatRoom(SQLModel, table=True):
+    __tablename__ = "chat_rooms"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    user_id: Optional[str] = Field(default=None, foreign_key="profiles.id")
+    room_type: str = Field(default="ai_recommender")  # ai_recommender | admin_support
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ChatMessage(SQLModel, table=True):
+    __tablename__ = "chat_messages"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    room_id: str = Field(foreign_key="chat_rooms.id", index=True)
+    sender_id: Optional[str] = None
+    role: str = Field(default="user")  # user | assistant | admin
+    content: str
+    created_at: datetime = Field(default_factory=utc_now)
