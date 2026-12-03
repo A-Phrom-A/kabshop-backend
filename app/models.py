@@ -40,6 +40,7 @@ class Product(SQLModel, table=True):
     id: str = Field(default_factory=new_uuid, primary_key=True)
     category_id: Optional[str] = Field(default=None, foreign_key="categories.id")
     name: str = Field(index=True)
+    sku: Optional[str] = Field(default=None, index=True)
     description: Optional[str] = None
     price: float = Field(default=0.0)
     stock: int = Field(default=0)

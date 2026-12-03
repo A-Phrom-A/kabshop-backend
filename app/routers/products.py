@@ -18,6 +18,7 @@ class CategoryCreate(BaseModel):
 class ProductCreate(BaseModel):
     category_id: Optional[str] = None
     name: str
+    sku: Optional[str] = None
     description: Optional[str] = None
     price: float
     stock: int = 0
@@ -28,6 +29,7 @@ class ProductCreate(BaseModel):
 class ProductUpdate(BaseModel):
     category_id: Optional[str] = None
     name: Optional[str] = None
+    sku: Optional[str] = None
     description: Optional[str] = None
     price: Optional[float] = None
     stock: Optional[int] = None
