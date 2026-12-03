@@ -94,3 +94,16 @@ class ChatMessage(SQLModel, table=True):
     role: str = Field(default="user")  # user | assistant | admin
     content: str
     created_at: datetime = Field(default_factory=utc_now)
+
+
+class RoleChangeRequest(SQLModel, table=True):
+    __tablename__ = "role_change_requests"
+
+    id: str = Field(default_factory=new_uuid, primary_key=True)
+    target_user_id: str = Field(foreign_key="profiles.id", index=True)
+    new_role: str  # "user" | "admin"
+    requested_by: str = Field(foreign_key="profiles.id")
+    approvals: List[str] = Field(default_factory=list, sa_column=Column(JSON))
+    required_approvals: int = Field(default=1)
+    status: str = Field(default="pending")  # pending | executed
+    created_at: datetime = Field(default_factory=utc_now)
