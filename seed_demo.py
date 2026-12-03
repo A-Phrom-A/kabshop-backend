@@ -1,6 +1,6 @@
 from sqlmodel import Session, select
 from app.database import engine, create_db_and_tables
-from app.models import Profile, Category, Product
+from app.models import Profile, Category, Product, Order, OrderItem
 from app.auth import hash_password
 
 DEMO_USERS = [
@@ -55,7 +55,25 @@ def seed():
                 )
 
         session.commit()
-    print("Seeded 4 demo accounts and sample products successfully!")
+
+        # Seed sample orders if none exist
+        if not session.exec(select(Order)).first():
+            user = session.exec(select(Profile).where(Profile.email == "user@kabshop.com")).first()
+            prods = session.exec(select(Product)).all()
+            if user and prods:
+                demo_orders = [
+                    ("paid", 1200.0, "TH-10001"),
+                    ("shipped", 680.0, "TH-10002"),
+                    ("pending", 420.0, None),
+                ]
+                for st, tot, track in demo_orders:
+                    o = Order(user_id=user.id, status=st, total=tot, tracking_number=track)
+                    session.add(o)
+                    session.commit()
+                    session.refresh(o)
+                    session.add(OrderItem(order_id=o.id, product_id=prods[0].id, quantity=2, price=prods[0].price))
+                session.commit()
+    print("Seeded 4 demo accounts, sample products, and sample orders successfully!")
 
 
 if __name__ == "__main__":
