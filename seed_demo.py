@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from sqlmodel import Session, select
 from app.database import engine, create_db_and_tables
 from app.models import Profile, Category, Product, Order, OrderItem
@@ -62,12 +63,31 @@ def seed():
             prods = session.exec(select(Product)).all()
             if user and prods:
                 demo_orders = [
-                    ("paid", 1200.0, "TH-10001"),
-                    ("shipped", 680.0, "TH-10002"),
-                    ("pending", 420.0, None),
+                    ("paid", 1200.0, "TH-10001", 0),
+                    ("shipped", 680.0, "TH-10002", 0),
+                    ("pending", 420.0, None, 0),
+                    ("paid", 950.0, "TH-10003", 2),
+                    ("shipped", 1450.0, "TH-10004", 4),
+                    ("paid", 780.0, "TH-10005", 6),
+                    ("shipped", 1120.0, "TH-10006", 8),
+                    ("paid", 640.0, "TH-10007", 10),
+                    ("shipped", 1890.0, "TH-10008", 13),
+                    ("paid", 520.0, "TH-10009", 15),
+                    ("shipped", 1340.0, "TH-10010", 18),
+                    ("paid", 890.0, "TH-10011", 21),
+                    ("shipped", 1600.0, "TH-10012", 24),
+                    ("paid", 720.0, "TH-10013", 27),
+                    ("shipped", 1100.0, "TH-10014", 29),
                 ]
-                for st, tot, track in demo_orders:
-                    o = Order(user_id=user.id, status=st, total=tot, tracking_number=track)
+                now = datetime.now(timezone.utc)
+                for st, tot, track, days_ago in demo_orders:
+                    o = Order(
+                        user_id=user.id,
+                        status=st,
+                        total=tot,
+                        tracking_number=track,
+                        created_at=now - timedelta(days=days_ago),
+                    )
                     session.add(o)
                     session.commit()
                     session.refresh(o)
