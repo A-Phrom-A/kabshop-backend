@@ -54,6 +54,19 @@ def create_category(
     return category
 
 
+@router.delete("/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_category(
+    category_id: str,
+    session: Session = Depends(get_session),
+    _: Profile = Depends(require_admin),
+):
+    category = session.exec(select(Category).where(Category.id == category_id)).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+    session.delete(category)
+    session.commit()
+
+
 # --- Products ---
 @router.get("/products", response_model=List[Product])
 def list_products(
